@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>车间智能质检与设备预警系统 · 三问解答</title>
+<style>
+/* SECTION: base */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#f3f5f8;color:#26364a;line-height:1.7}
+main{max-width:1120px;margin:0 auto;padding:18px 14px 60px}
+header{background:linear-gradient(135deg,#0f3b5c,#1a6b52);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:16px}
+header h1{font-size:clamp(20px,3.4vw,28px);margin-bottom:6px}
+header p{font-size:14px;opacity:.92}
+nav{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px;background:#f3f5f8;padding:10px 0;margin-bottom:6px}
+nav a{text-decoration:none;font-size:14px;color:#0f3b5c;background:#fff;border:1px solid #d5dee8;border-radius:999px;padding:6px 16px}
+nav a:hover{background:#0f3b5c;color:#fff}
+section{background:#fff;border:1px solid #e0e6ee;border-radius:14px;padding:20px 22px;margin-top:18px}
+h2{font-size:clamp(17px,2.6vw,22px);color:#0f3b5c;border-left:5px solid #1a6b52;padding-left:10px;margin-bottom:10px}
+h3{font-size:16px;color:#14496e;margin:16px 0 8px}
+p.note{font-size:13.5px;color:#5b6b7f;margin-bottom:10px}
+/* SECTION: legend & figure */
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin:8px 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.chip{width:15px;height:12px;border-radius:3px;border:1.6px solid;display:inline-block;flex:none}
+.chip.c1{background:#e8f1fb;border-color:#2b6cb0}
+.chip.c2{background:#f1e9fb;border-color:#6b46c1}
+.chip.c3{background:#fdf6df;border-color:#b7791f}
+.chip.c4{background:#fdeee4;border-color:#c05621}
+.chip.c5{background:#e3f2ee;border-color:#1a6b52}
+.chip.c6{background:#fff;border-color:#2f855a;border-style:dashed}
+.figure{border:1px solid #e0e6ee;border-radius:12px;padding:8px;overflow-x:auto;background:#fbfcfe}
+.figure svg{display:block;width:100%;min-width:720px;height:auto}
+svg text{font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.nt{font-size:14.5px;font-weight:700;fill:#26364a}
+.ns{font-size:11.5px;fill:#5b6b7f}
+.lt{font-size:15px;font-weight:700;fill:#14496e}
+.el{stroke:#3b556e;stroke-width:2;fill:none;marker-end:url(#ar)}
+.elf{stroke:#2f855a;stroke-width:2;fill:none;stroke-dasharray:7 5;marker-end:url(#arg)}
+.lb{font-size:12.5px;font-weight:700;fill:#3b556e}
+/* SECTION: tables & cards */
+table{width:100%;border-collapse:collapse;font-size:13.8px;margin:8px 0}
+th,td{border:1px solid #dbe3ec;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef3f8;color:#0f3b5c;white-space:nowrap}
+td b{color:#14496e}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:10px}
+.card{border:1px solid #dbe3ec;border-radius:12px;padding:14px 16px;background:#fafcfe}
+.card h4{font-size:15.5px;color:#0f3b5c;margin-bottom:8px}
+.card .tag{display:inline-block;font-size:12px;color:#1a6b52;background:#e3f2ee;border-radius:6px;padding:1px 8px;margin:8px 0 4px}
+.card ul{padding-left:18px;font-size:13.5px}
+.card li{margin:3px 0}
+ol.steps{padding-left:22px;font-size:14px}
+ol.steps li{margin:6px 0}
+@media print{nav{display:none}body{background:#fff}section{border:none;padding:10px 0}}
+</style>
+</head>
+<body>
+<main>
+<!-- SECTION: header -->
+<header>
+  <h1>车间智能质检与设备预警系统 · 案例实现三问解答</h1>
+  <p>业务背景：2条加工产线（规划扩展至6条）｜痛点：人工目视抽检漏检（夜班尤甚）、机床轴承磨损缺乏早期监测、监控/ERP/MES/维修派单系统相互独立｜目标：打通外观检测→不良品剔除→故障预警→维修派单链路，建立误报样本回流机制</p>
+</header>
+<nav>
+  <a href="#q1">问题1 · 系统整体流程图</a>
+  <a href="#q2">问题2 · 三大核心模块功能需求</a>
+  <a href="#q3">问题3 · 上线实施方案</a>
+</nav>
+
+<!-- SECTION: q1 -->
+<section id="q1">
+<h2>问题1｜系统整体流程图</h2>
+<p class="note">下图可直接照此在 ProcessOn 中复刻。整体分两条并行链路（外观质检链路、设备预警链路），汇聚到跨系统数据联动，底部为人工复核判错后的样本回流与模型更新闭环（绿色虚线）。</p>
+<div class="legend">
+  <span><i class="chip c1"></i>数据采集/预处理</span>
+  <span><i class="chip c2"></i>AI 检测与预警</span>
+  <span><i class="chip c3"></i>判定节点</span>
+  <span><i class="chip c4"></i>联动执行（剔除/派单）</span>
+  <span><i class="chip c5"></i>人工复核/维修闭环</span>
+  <span><i class="chip c6"></i>样本回流与模型更新（闭环）</span>
+</div>
+<div class="figure">
+<svg viewBox="0 0 1000 1120" role="img" aria-label="车间智能质检与设备预警系统整体流程图">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b556e"/></marker>
+  <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f855a"/></marker>
+</defs>
+
+<!-- lanes -->
+<rect x="20" y="40" width="460" height="760" rx="12" fill="#f7fafd" stroke="#d5dee8"/>
+<rect x="520" y="40" width="460" height="760" rx="12" fill="#f7fafd" stroke="#d5dee8"/>
+<text x="250" y="72" text-anchor="middle" class="lt">外观智能质检链路</text>
+<text x="750" y="72" text-anchor="middle" class="lt">设备异常预警链路</text>
+
+<!-- left lane -->
+<rect x="70" y="90" width="360" height="56" rx="9" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.6"/>
+<text x="250" y="113" text-anchor="middle" class="nt">数据采集 · 工业相机</text>
+<text x="250" y="132" text-anchor="middle" class="ns">产线触发·多角度同步拍摄零件外观</text>
+<path class="el" d="M250,146 L250,176"/>
+
+<rect x="70" y="176" width="360" height="56" rx="9" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.6"/>
+<text x="250" y="199" text-anchor="middle" class="nt">图像预处理</text>
+<text x="250" y="218" text-anchor="middle" class="ns">畸变矫正 / 去噪 / ROI 裁剪 / 增广</text>
+<path class="el" d="M250,232 L250,262"/>
+
+<rect x="70" y="262" width="360" height="64" rx="9" fill="#f1e9fb" stroke="#6b46c1" stroke-width="1.6"/>
+<text x="250" y="287" text-anchor="middle" class="nt">AI 外观缺陷检测模型</text>
+<text x="250" y="307" text-anchor="middle" class="ns">识别划痕·毛刺·凹坑等 → 缺陷类型+置信度</text>
+<path class="el" d="M250,326 L250,356"/>
+
+<polygon points="250,356 380,406 250,456 120,406" fill="#fdf6df" stroke="#b7791f" stroke-width="1.6"/>
+<text x="250" y="401" text-anchor="middle" class="nt" style="font-size:13.5px">判定：缺陷且</text>
+<text x="250" y="419" text-anchor="middle" class="nt" style="font-size:13.5px">置信度≥阈值？</text>
+<path class="el" d="M185,431 L135,480"/>
+<text x="128" y="466" class="lb">是</text>
+<path class="el" d="M315,431 L365,480"/>
+<text x="372" y="466" class="lb">否</text>
+
+<rect x="40" y="480" width="190" height="76" rx="9" fill="#fdeee4" stroke="#c05621" stroke-width="1.6"/>
+<text x="135" y="507" text-anchor="middle" class="nt" style="font-size:13.5px">不良品自动剔除</text>
+<text x="135" y="526" text-anchor="middle" class="ns">剔除机构分拣·MES打标</text>
+<text x="135" y="542" text-anchor="middle" class="ns">锁定批次·防流入下工序</text>
+
+<rect x="260" y="480" width="190" height="76" rx="9" fill="#fdeee4" stroke="#c05621" stroke-width="1.6"/>
+<text x="355" y="507" text-anchor="middle" class="nt" style="font-size:13.5px">合格放行</text>
+<text x="355" y="526" text-anchor="middle" class="ns">流转下一工序</text>
+<text x="355" y="542" text-anchor="middle" class="ns">检测记录自动归档</text>
+<path class="el" d="M135,556 L135,590 L250,590 L250,590"/>
+
+<rect x="70" y="590" width="360" height="64" rx="9" fill="#e3f2ee" stroke="#1a6b52" stroke-width="1.6"/>
+<text x="250" y="615" text-anchor="middle" class="nt">人工复核（复检台）</text>
+<text x="250" y="635" text-anchor="middle" class="ns">复判不良品与疑似件·标注误判/漏判样本</text>
+<path class="el" d="M250,654 L250,700 L480,700 L480,706"/>
+
+<!-- right lane -->
+<rect x="570" y="90" width="360" height="56" rx="9" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.6"/>
+<text x="750" y="113" text-anchor="middle" class="nt">数据采集 · 多路传感器</text>
+<text x="750" y="132" text-anchor="middle" class="ns">振动 / 温度 / 电流 / 声发射连续采样</text>
+<path class="el" d="M750,146 L750,176"/>
+
+<rect x="570" y="176" width="360" height="56" rx="9" fill="#e8f1fb" stroke="#2b6cb0" stroke-width="1.6"/>
+<text x="750" y="199" text-anchor="middle" class="nt">数据清洗与特征工程</text>
+<text x="750" y="218" text-anchor="middle" class="ns">缺失补全·滑动窗口特征·健康基线建模</text>
+<path class="el" d="M750,232 L750,262"/>
+
+<rect x="570" y="262" width="360" height="64" rx="9" fill="#f1e9fb" stroke="#6b46c1" stroke-width="1.6"/>
+<text x="750" y="287" text-anchor="middle" class="nt">AI 设备异常检测与预测模型</text>
+<text x="750" y="307" text-anchor="middle" class="ns">轴承退化趋势预测 → 异常评分+预警等级</text>
+<path class="el" d="M750,326 L750,356"/>
+
+<polygon points="750,356 880,406 750,456 620,406" fill="#fdf6df" stroke="#b7791f" stroke-width="1.6"/>
+<text x="750" y="401" text-anchor="middle" class="nt" style="font-size:13.5px">判定：</text>
+<text x="750" y="419" text-anchor="middle" class="nt" style="font-size:13.5px">异常等级？</text>
+<path class="el" d="M685,431 L635,480"/>
+<text x="614" y="466" class="lb">轻度</text>
+<path class="el" d="M815,431 L865,480"/>
+<text x="872" y="466" class="lb">重度</text>
+
+<rect x="540" y="480" width="190" height="76" rx="9" fill="#fdeee4" stroke="#c05621" stroke-width="1.6"/>
+<text x="635" y="507" text-anchor="middle" class="nt" style="font-size:13.5px">轻度预警</text>
+<text x="635" y="526" text-anchor="middle" class="ns">监控看板推送·提高采集频率</text>
+<text x="635" y="542" text-anchor="middle" class="ns">纳入趋势跟踪</text>
+
+<rect x="760" y="480" width="190" height="76" rx="9" fill="#fdeee4" stroke="#c05621" stroke-width="1.6"/>
+<text x="855" y="507" text-anchor="middle" class="nt" style="font-size:13.5px">维修工单联动</text>
+<text x="855" y="526" text-anchor="middle" class="ns">自动生成维修工单</text>
+<text x="855" y="542" text-anchor="middle" class="ns">派发维修派单系统</text>
+<path class="el" d="M635,556 L635,590 L750,590 L750,590"/>
+
+<rect x="570" y="590" width="360" height="64" rx="9" fill="#e3f2ee" stroke="#1a6b52" stroke-width="1.6"/>
+<text x="750" y="615" text-anchor="middle" class="nt">维修执行与验收闭环</text>
+<text x="750" y="635" text-anchor="middle" class="ns">故障知识库问答辅助·处理记录·验收关单</text>
+<path class="el" d="M750,654 L750,700 L520,700 L520,706"/>
+
+<!-- merge -->
+<rect x="250" y="706" width="500" height="60" rx="9" fill="#eef1f6" stroke="#4a5568" stroke-width="1.6"/>
+<text x="500" y="730" text-anchor="middle" class="nt">跨系统数据联动 · ERP / MES / 维修派单</text>
+<text x="500" y="750" text-anchor="middle" class="ns">检测结果·工单状态·备件消耗双向回写</text>
+<path class="el" d="M500,766 L500,806"/>
+
+<!-- feedback loop -->
+<rect x="250" y="806" width="500" height="60" rx="9" fill="#eaf6ee" stroke="#2f855a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="500" y="830" text-anchor="middle" class="nt">误报/漏检样本回流</text>
+<text x="500" y="850" text-anchor="middle" class="ns">人工复核判错样本入标注库·按周补充</text>
+<path class="el" d="M500,866 L500,896"/>
+
+<rect x="250" y="896" width="500" height="60" rx="9" fill="#eaf6ee" stroke="#2f855a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="500" y="920" text-anchor="middle" class="nt">模型再训练与离线评估</text>
+<text x="500" y="940" text-anchor="middle" class="ns">新样本增量训练·准确率/召回率达标评审</text>
+<path class="el" d="M500,956 L500,986"/>
+
+<rect x="250" y="986" width="500" height="60" rx="9" fill="#eaf6ee" stroke="#2f855a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="500" y="1010" text-anchor="middle" class="nt">灰度发布 · 模型版本更新上线</text>
+<text x="500" y="1030" text-anchor="middle" class="ns">影子运行验证后全量切换·旧版本可回滚</text>
+
+<path class="elf" d="M250,1016 L30,1016 L30,294 L70,294"/>
+<path class="elf" d="M750,1016 L970,1016 L970,294 L930,294"/>
+<text x="46" y="660" class="lb" fill="#2f855a" transform="rotate(-90 46 660)" text-anchor="middle">更新外观检测模型</text>
+<text x="954" y="660" class="lb" fill="#2f855a" transform="rotate(90 954 660)" text-anchor="middle">更新预警模型</text>
+</svg>
+</div>
+<h3>流程要点说明（对应题目四个采分点）</h3>
+<table>
+  <tr><th>要求</th><th>图中体现</th></tr>
+  <tr><td>数据采集</td><td>左链①工业相机拍外观图像；右链①振动/温度/声发射传感器采集轴承状态数据；均经预处理/特征工程后进模型</td></tr>
+  <tr><td>AI 检测与预警</td><td>外观缺陷检测模型输出缺陷类型+置信度；设备异常检测模型输出退化趋势+预警等级，各接一个判定节点</td></tr>
+  <tr><td>不良品剔除及维修派单联动</td><td>判定"有缺陷"→剔除机构分拣+MES打标锁定；判定"重度异常"→自动生成维修工单派发维修派单系统；轻度异常→看板预警跟踪</td></tr>
+  <tr><td>人工复核·误判样本回流更新模型</td><td>两条链路汇聚到人工复核/维修验收，判错样本进入标注库→再训练评估→灰度发布，绿色虚线回连两个模型形成闭环</td></tr>
+</table>
+</section>
+
+<!-- SECTION: q2 -->
+<section id="q2">
+<h2>问题2｜三大核心模块功能需求设计</h2>
+<div class="cards">
+  <div class="card">
+    <h4>模块一 · 外观智能质检</h4>
+    <span class="tag">主要功能</span>
+    <ul>
+      <li>产线触发式多相机图像采集，节拍内完成拍摄（≤2s/件）</li>
+      <li>图像预处理：畸变矫正、去噪、ROI 裁剪、样本增广</li>
+      <li>缺陷检测与分类：划痕、毛刺、凹坑、脏污等，输出类型、位置、置信度</li>
+      <li>阈值判定与联动执行：超阈值自动剔除、MES 打标锁定；临界置信度转人工复核</li>
+      <li>复检工作台与检测报表：良率、缺陷帕累托、班次对比</li>
+    </ul>
+    <span class="tag">解决的业务问题</span>
+    <ul>
+      <li>替代人工目视抽检，实现 100% 全检</li>
+      <li>消除夜班疲劳漏检，判定标准统一、全程可追溯</li>
+    </ul>
+    <span class="tag">应用的 AI 技术</span>
+    <ul>
+      <li>机器视觉 + 深度学习目标检测（YOLO 系列）/语义分割定位缺陷</li>
+      <li>CNN 缺陷分类；小样本数据增广与迁移学习缓解缺陷样本不足</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>模块二 · 设备异常预警</h4>
+    <span class="tag">主要功能</span>
+    <ul>
+      <li>振动、温度、电流、声发射多传感器连续采集与边缘预处理</li>
+      <li>单机健康基线建模，在线计算异常评分</li>
+      <li>轴承退化趋势预测与剩余寿命（RUL）估计</li>
+      <li>分级预警（提示/重要/严重），看板推送与趋势跟踪</li>
+      <li>与质检结果关联分析：同机台不良品聚集反查设备因素</li>
+    </ul>
+    <span class="tag">解决的业务问题</span>
+    <ul>
+      <li>填补轴承磨损早期监测空白，突发故障转为计划性维护</li>
+      <li>降低非计划停机造成的产量与交期损失</li>
+    </ul>
+    <span class="tag">应用的 AI 技术</span>
+    <ul>
+      <li>时序异常检测（自编码器重构误差、统计基线+机器学习）</li>
+      <li>LSTM 等时序模型做退化预测；多传感器信息融合</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>模块三 · 维修工单联动</h4>
+    <span class="tag">主要功能</span>
+    <ul>
+      <li>严重预警/批量不良触发时自动生成工单，携带设备、部位、异常证据、建议措施与备件清单</li>
+      <li>智能派单：按技能、值班表、当前负荷匹配维修人员并推送</li>
+      <li>SLA 跟踪与超时升级；处理结果验收关单</li>
+      <li>维修知识库问答（故障现象→历史案例→处置方案）</li>
+      <li>与 ERP/MES/维修派单系统 API 双向回写，消除信息孤岛</li>
+    </ul>
+    <span class="tag">解决的业务问题</span>
+    <ul>
+      <li>打通"发现异常→自动派发维修工单"的链路断点，缩短响应时间</li>
+      <li>沉淀故障处置知识，减少对个人经验依赖</li>
+    </ul>
+    <span class="tag">应用的 AI 技术</span>
+    <ul>
+      <li>NLP 工单自动分类、优先级排序；规则引擎+运筹优化辅助派单</li>
+      <li>大模型检索增强生成（RAG）实现故障智能问答</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- SECTION: q3 -->
+<section id="q3">
+<h2>问题3｜系统上线实施方案</h2>
+<p class="note">现状 2 条产线、规划扩展至 6 条，推广按"1 条试点 → 3 条复制 → 6 条全覆盖"分四阶段推进，每阶段设准入/退出条件，不达标不扩线。</p>
+
+<h3>一、6 条产线分阶段推广计划</h3>
+<table>
+  <tr><th>阶段</th><th>周期</th><th>覆盖产线</th><th>关键任务</th><th>退出条件</th></tr>
+  <tr><td><b>阶段0 准备</b></td><td>第1–2月</td><td>—</td><td>需求调研与接口设计（ERP/MES/维修系统）；采集缺陷图像与故障历史样本并标注；硬件选型（相机/光源/传感器/边缘服务器）；试点线安装调试</td><td>标注样本达标：缺陷样本≥5000张、故障工况记录≥6个月</td></tr>
+  <tr><td><b>阶段1 试点</b></td><td>第3–4月</td><td>1号线（机型稳定）</td><td>影子运行2–4周：AI只记录不执行，比对人工；达标后启用自动剔除与预警联动；人工复核台全面上线；建立每周标注、每月再训练机制</td><td>召回率≥95%、误报率≤3%，连续稳定运行30天</td></tr>
+  <tr><td><b>阶段2 复制</b></td><td>第5–8月</td><td>累计3条（+2、3号线）</td><td>部署模板化（相机工位/参数基线复用）；模型按机型微调；完成6条线传感器加装规划；维修工单联动在3条线全量启用</td><td>各线达到试点同等指标；单线部署周期≤3周</td></tr>
+  <tr><td><b>阶段3 全覆盖</b></td><td>第9–12月</td><td>全部6条</td><td>4–6号线上线；跨线数据看板与备件联动；固化样本回流与版本管理制度；培训考核与运维交接</td><td>6条线全部通过验收标准（见下）</td></tr>
+  <tr><td><b>持续运营</b></td><td>第13月起</td><td>6条</td><td>月度模型再训练与灰度发布；KPI 月度复盘；新缺陷类型/新机型迭代接入</td><td>—</td></tr>
+</table>
+
+<h3>二、现场典型异常应急处置措施</h3>
+<table>
+  <tr><th>异常场景</th><th>即时处置</th><th>恢复与预防</th></tr>
+  <tr><td><b>程序无响应 / 软件宕机</b></td><td>看门狗自动重启服务；心跳监测超时告警；产线切至<b>降级模式</b>——转人工全检SOP并通知质检加严抽检，防止无检测放行</td><td>服务器双机热备；日志留存定位根因；恢复后先影子比对再切自动；纳入故障库</td></tr>
+  <tr><td><b>相机镜头受油污遮挡</b></td><td>图像质量监测模块自动检出模糊/遮挡并报警，该工位判定转人工复核；已判定件隔离复检</td><td>加装气刀/自动清洁装置，班次点检擦拭；备用相机热替换；清洁后首件验证再放行</td></tr>
+  <tr><td><b>误报率突升</b></td><td>立即将阈值调至保守档或切"只报警、不剔除"模式，由人工复核兜底；隔离近期被剔除品复验，防误剔良品流失</td><td>排查根因：光源衰减/料件表面变更/新缺陷类型/模型漂移；误判样本标注回流重训；必要时一键回滚上一模型版本</td></tr>
+  <tr><td><b>传感器数据中断</b></td><td>告警并切换为该设备阈值型基础监控；网络中断时边缘端本地缓存、自主判定，恢复后断点续传</td><td>传感器冗余布点；备件库常备；纳入巡检计划</td></tr>
+  <tr><td><b>工单派发失败</b></td><td>自动重试并转人工电话派单，预警信息同步推送值班群兜底</td><td>接口健康监控；派单记录补录核对，保证闭环率统计真实</td></tr>
+</table>
+
+<h3>三、系统验收标准</h3>
+<table>
+  <tr><th>类别</th><th>指标</th></tr>
+  <tr><td><b>外观智能质检</b></td><td>缺陷检出召回率≥95%；误报率≤3%；综合漏检率≤0.5%（显著优于人工抽检）；检测节拍匹配产线（≤2s/件）；7×24 连续稳定运行≥30天，夜班指标不衰减</td></tr>
+  <tr><td><b>设备异常预警</b></td><td>严重故障预警命中率≥80%；有效预警提前期≥24–72小时；单台设备误报≤2次/周；预警记录可追溯</td></tr>
+  <tr><td><b>维修工单联动</b></td><td>预警→工单自动生成派发成功率≥99%；工单要素（设备/部位/证据）准确率≥95%；与ERP/MES/维修系统数据回写完整率100%</td></tr>
+  <tr><td><b>闭环与运营</b></td><td>误报样本回流机制落地：复核判错样本100%入库、月度再训练≥1次、版本更新有灰度与回滚记录</td></tr>
+  <tr><td><b>业务效果</b></td><td>非计划停机时长较基线下降≥30%；不良品流出投诉显著下降；系统整体可用性≥99.5%</td></tr>
+  <tr><td><b>文档与培训</b></td><td>操作手册、应急预案、点检表齐全；一线人员培训考核通过率100%；出具分阶段验收报告</td></tr>
+</table>
+</section>
+</main>
+</body>
+</html>
