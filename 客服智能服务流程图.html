@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>优化后的客服业务流程图（纵向总览版）</title>
+<style>
+/* SECTION: base */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#f4f6f9;color:#243447;line-height:1.6}
+main{max-width:1080px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:clamp(19px,3.2vw,26px);color:#1a3350;margin-bottom:4px}
+.sub{font-size:13px;color:#5b6b7f;margin-bottom:16px}
+/* SECTION: legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;background:#fff;border:1px solid #dde4ec;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.chip{width:16px;height:12px;border-radius:3px;border:1.6px solid;display:inline-block;flex:none}
+.chip.ai{background:#eaf3fd;border-color:#2b6cb0}
+.chip.human{background:#fdf0e0;border-color:#c05621}
+.chip.dept{background:#eef1f6;border-color:#4a5568}
+.chip.dec{background:#fdf8e3;border-color:#b7791f}
+.chip.se{background:#e4f3e8;border-color:#2f855a}
+.chip.loop{background:#fff;border-color:#805ad5;border-style:dashed}
+/* SECTION: diagram */
+.figure{background:#fff;border:1px solid #dde4ec;border-radius:12px;padding:10px 8px;overflow-x:auto}
+.figure svg{display:block;width:100%;min-width:660px;height:auto;margin:0 auto}
+svg text{font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.node-title{font-size:16px;font-weight:700;fill:#243447}
+.node-sub{font-size:12px;fill:#5b6b7f}
+.badge{font-size:13px;font-weight:700;fill:#fff}
+.edge{stroke:#3b556e;stroke-width:2;fill:none;marker-end:url(#arrow)}
+.edge-dash{stroke:#805ad5;stroke-width:2;fill:none;stroke-dasharray:7 5;marker-end:url(#arrowP)}
+.elabel{font-size:13px;fill:#3b556e;font-weight:600}
+/* SECTION: notes */
+.notes{margin-top:18px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid #dde4ec;border-radius:12px;padding:14px 16px}
+.card h2{font-size:16px;color:#1a3350;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{border:1px solid #dbe3ec;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f0f4f9;color:#1a3350;white-space:nowrap}
+td b{color:#2b6cb0}
+ul{padding-left:20px;font-size:13.5px;color:#41546b}
+li{margin:3px 0}
+</style>
+</head>
+<body>
+<main>
+<!-- SECTION: header -->
+<h1>优化后的客服业务流程图 · 纵向总览版（问题一 · 另一种画法）</h1>
+<p class="sub">与图2的横向泳道图不同，本图自上而下呈现整体流程，突出智能判定分支与"结果反馈回流知识库"的闭环，完整涵盖题目要求的六大环节。</p>
+
+<!-- SECTION: legend -->
+<div class="legend">
+  <span><i class="chip se"></i>开始 / 结束</span>
+  <span><i class="chip ai"></i>AI智能服务中枢</span>
+  <span><i class="chip human"></i>人工坐席</span>
+  <span><i class="chip dept"></i>责任部门（运维/计费）</span>
+  <span><i class="chip dec"></i>判定节点</span>
+  <span><i class="chip loop"></i>数据闭环（虚线）</span>
+</div>
+
+<!-- SECTION: diagram -->
+<div class="figure">
+<svg viewBox="0 0 1000 1260" role="img" aria-label="客服AI优化后纵向业务流程图">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#3b556e"/>
+  </marker>
+  <marker id="arrowP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#805ad5"/>
+  </marker>
+</defs>
+
+<!-- 关键规则注释框 -->
+<rect x="700" y="130" width="280" height="96" rx="8" fill="#fbfcfe" stroke="#8fa3bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="840" y="158" text-anchor="middle" class="node-title" style="font-size:14px">关键规则</text>
+<text x="840" y="182" text-anchor="middle" class="node-sub">置信度阈值示例 0.9</text>
+<text x="840" y="202" text-anchor="middle" class="node-sub">高风险投诉强制转人工</text>
+
+<!-- 开始 -->
+<rect x="330" y="30" width="340" height="56" rx="28" fill="#e4f3e8" stroke="#2f855a" stroke-width="1.8"/>
+<circle cx="368" cy="58" r="12" fill="#2f855a"/><text x="368" y="63" text-anchor="middle" class="badge">①</text>
+<text x="522" y="55" text-anchor="middle" class="node-title">客户咨询</text>
+<text x="522" y="74" text-anchor="middle" class="node-sub">电话 / 在线 / APP 多渠道接入</text>
+<path class="edge" d="M500,86 L500,140"/>
+
+<!-- 咨询接入 -->
+<rect x="340" y="140" width="320" height="60" rx="10" fill="#eaf3fd" stroke="#2b6cb0" stroke-width="1.8"/>
+<text x="500" y="166" text-anchor="middle" class="node-title">咨询接入 · 语义理解</text>
+<text x="500" y="187" text-anchor="middle" class="node-sub">统一会话管理 / 客户身份识别</text>
+<path class="edge" d="M500,200 L500,250"/>
+
+<!-- 问题分类 -->
+<rect x="330" y="250" width="340" height="60" rx="10" fill="#eaf3fd" stroke="#2b6cb0" stroke-width="1.8"/>
+<circle cx="368" cy="280" r="12" fill="#2b6cb0"/><text x="368" y="285" text-anchor="middle" class="badge">②</text>
+<text x="518" y="276" text-anchor="middle" class="node-title">问题智能分类</text>
+<text x="518" y="297" text-anchor="middle" class="node-sub">意图识别 / 情绪识别 / 风险标记</text>
+<path class="edge" d="M500,310 L500,360"/>
+
+<!-- 判定1 -->
+<polygon points="500,360 655,420 500,480 345,420" fill="#fdf8e3" stroke="#b7791f" stroke-width="1.8"/>
+<text x="500" y="414" text-anchor="middle" class="node-title" style="font-size:15px">常见咨询且</text>
+<text x="500" y="436" text-anchor="middle" class="node-title" style="font-size:15px">置信度 ≥ 阈值？</text>
+<path class="edge" d="M500,480 L500,540"/>
+<text x="518" y="516" class="elabel">是</text>
+<path class="edge" d="M655,420 L830,420 L830,540"/>
+<text x="690" y="408" class="elabel">否 / 高风险</text>
+
+<!-- 自动应答 -->
+<rect x="350" y="540" width="300" height="60" rx="10" fill="#eaf3fd" stroke="#2b6cb0" stroke-width="1.8"/>
+<circle cx="386" cy="570" r="12" fill="#2b6cb0"/><text x="386" y="575" text-anchor="middle" class="badge">③</text>
+<text x="526" y="566" text-anchor="middle" class="node-title">AI 自动应答</text>
+<text x="526" y="587" text-anchor="middle" class="node-sub">知识库检索生成标准答案</text>
+<path class="edge" d="M500,600 L500,635"/>
+
+<!-- 人工介入 -->
+<rect x="700" y="540" width="260" height="60" rx="10" fill="#fdf0e0" stroke="#c05621" stroke-width="1.8"/>
+<circle cx="734" cy="570" r="12" fill="#c05621"/><text x="734" y="575" text-anchor="middle" class="badge">⑤</text>
+<text x="852" y="566" text-anchor="middle" class="node-title">人工介入处理</text>
+<text x="852" y="587" text-anchor="middle" class="node-sub">复杂 / 高风险问题坐席接管</text>
+<path class="edge" d="M830,600 L830,850 L660,850"/>
+<text x="842" y="700" class="elabel">需跨部门处理</text>
+<path class="edge" d="M960,570 L985,570 L985,1070 L660,1070"/>
+<text x="992" y="820" class="elabel" transform="rotate(90 992 820)" text-anchor="middle">人工办结</text>
+
+<!-- 判定2 -->
+<polygon points="500,635 632,690 500,745 368,690" fill="#fdf8e3" stroke="#b7791f" stroke-width="1.8"/>
+<text x="500" y="696" text-anchor="middle" class="node-title" style="font-size:15px">客户问题一次解决？</text>
+<path class="edge" d="M368,690 L170,690 L170,1070 L340,1070"/>
+<text x="210" y="676" class="elabel">是 · 已解决</text>
+<path class="edge" d="M500,745 L500,820"/>
+<text x="516" y="790" class="elabel">否（需派单）</text>
+
+<!-- 工单派发 -->
+<rect x="340" y="820" width="320" height="60" rx="10" fill="#eaf3fd" stroke="#2b6cb0" stroke-width="1.8"/>
+<circle cx="376" cy="850" r="12" fill="#2b6cb0"/><text x="376" y="855" text-anchor="middle" class="badge">④</text>
+<text x="526" y="846" text-anchor="middle" class="node-title">工单智能派发</text>
+<text x="526" y="867" text-anchor="middle" class="node-sub">规则+模型匹配责任部门与优先级</text>
+<path class="edge" d="M500,880 L500,930"/>
+
+<!-- 责任部门处理 -->
+<rect x="340" y="930" width="320" height="60" rx="10" fill="#eef1f6" stroke="#4a5568" stroke-width="1.8"/>
+<text x="500" y="956" text-anchor="middle" class="node-title">责任部门处理</text>
+<text x="500" y="977" text-anchor="middle" class="node-sub">运维 / 计费部门接单办结并回传结果</text>
+<path class="edge" d="M500,990 L500,1040"/>
+
+<!-- 结果反馈 -->
+<rect x="340" y="1040" width="320" height="60" rx="10" fill="#eaf3fd" stroke="#2b6cb0" stroke-width="1.8"/>
+<circle cx="376" cy="1070" r="12" fill="#2b6cb0"/><text x="376" y="1075" text-anchor="middle" class="badge">⑥</text>
+<text x="526" y="1066" text-anchor="middle" class="node-title">结果反馈 · 满意度评价</text>
+<text x="526" y="1087" text-anchor="middle" class="node-sub">处理结果自动回传客户</text>
+<path class="edge" d="M500,1100 L500,1150"/>
+
+<!-- 结束 -->
+<rect x="380" y="1150" width="240" height="56" rx="28" fill="#e4f3e8" stroke="#2f855a" stroke-width="1.8"/>
+<text x="500" y="1176" text-anchor="middle" class="node-title">服务结束</text>
+<text x="500" y="1195" text-anchor="middle" class="node-sub">全程记录归档 / 可追溯</text>
+
+<!-- 数据闭环 -->
+<path class="edge-dash" d="M340,1060 L120,1060 L120,280 L330,280"/>
+<text x="108" y="670" class="elabel" fill="#805ad5" transform="rotate(-90 108 670)" text-anchor="middle">评价与纠错数据回流 · 知识库与模型持续优化</text>
+</svg>
+</div>
+
+<!-- SECTION: notes -->
+<div class="notes">
+  <div class="card">
+    <h2>题目要求环节与本图节点的对照</h2>
+    <table>
+      <tr><th>要求环节</th><th>图中对应节点</th><th>要点</th></tr>
+      <tr><td>客户咨询</td><td><b>①</b> 客户咨询（开始）</td><td>电话/在线/APP 多渠道统一接入</td></tr>
+      <tr><td>问题分类</td><td><b>②</b> 问题智能分类</td><td>意图、情绪、风险标记，输出置信度</td></tr>
+      <tr><td>自动应答</td><td><b>③</b> AI 自动应答</td><td>常见咨询且置信度≥0.9 时知识库直答</td></tr>
+      <tr><td>工单派发</td><td><b>④</b> 工单智能派发 → 责任部门处理</td><td>规则+模型匹配运维/计费部门，替代手工派单</td></tr>
+      <tr><td>人工介入处理</td><td><b>⑤</b> 人工介入处理</td><td>低置信度、高风险投诉强制转坐席，可办结或转派单</td></tr>
+      <tr><td>结果反馈</td><td><b>⑥</b> 结果反馈·满意度评价 → 服务结束</td><td>结果自动回传客户，评价数据回流优化模型</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>与图2（横向泳道图）的差异</h2>
+    <ul>
+      <li>图2按"客户／AI中枢／人工坐席／运维"四条泳道组织，突出<b>角色分工</b>；本图按时间顺序纵向推进，突出<b>判定分支与主干路径</b>。</li>
+      <li>本图显式画出"人工介入"的两条出口（办结→结果反馈、需跨部门→工单派发），并增加<b>满意度数据回流知识库</b>的闭环虚线，体现持续优化机制。</li>
+      <li>两种画法均满足题目"涵盖六大环节"的要求，可任选其一作为 ProcessOn 作业图，或互为补充（泳道图交作业、本图做汇报总览）。</li>
+    </ul>
+  </div>
+</div>
+</main>
+</body>
+</html>
