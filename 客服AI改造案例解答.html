@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客服 AI 改造项目 · 问题2解答</title>
+<style>
+/* ===========================================================================
+   _core.css —— 领域组件的共享结构样式（被 build.py 在每套主题之前加载）
+   ---------------------------------------------------------------------------
+   契约：本文件是「新增领域块」的唯一结构样式来源。所有规则只用 CSS 变量表达，
+   因此换主题时只需在主题文件的 :root 里改变量、或补领域组件选择器覆盖，无需重写
+   整块。经典排版（正文/标题/表格/图/公式/callout/定理族）仍由各主题自带；本文件
+   只补 multi-style 时代没有的调研组件：图表、KPI 卡、风险条款卡、内容盒、方案对比
+   卡、技术流程节点。
+
+   变量分层：
+   - 主题应定义的基础变量（--color-text / --color-muted / --color-accent /
+     --color-rule / --color-bg 等）本文件只「使用」，不定义。
+   - 领域组件专属变量（--chart-1..8 图表色板、--sem-pos/warn/neg 语义色、
+     --chart-height 画布高度）在此给出无障碍默认值；主题可在自己的 :root 覆盖。
+     因为主题在 core 之后加载，同为 :root 的覆盖会生效。
+   =========================================================================== */
+
+:root {
+  /* 分类图表色板：默认 Okabe-Ito 无障碍 8 色（色盲友好、灰度可分辨）。 */
+  --chart-1: #0072B2;
+  --chart-2: #E69F00;
+  --chart-3: #009E73;
+  --chart-4: #CC79A7;
+  --chart-5: #56B4E9;
+  --chart-6: #D55E00;
+  --chart-7: #F0E442;
+  --chart-8: #999999;
+  /* 语义色：正面/中性提示/负面（风险分级、KPI 涨跌都复用，去 emoji 靠颜色）。 */
+  --sem-pos:  #1f8a5b;
+  --sem-warn: #c98a1a;
+  --sem-neg:  #c0392b;
+  /* 图表画布默认高度（可被 --extra-css 或主题覆盖）。 */
+  --chart-height: 400px;
+  /* 外链色：[ID](url) 渲染为 <a class="ref">[ID]</a> 的统一配色，
+     主题可在自己的 :root 覆盖以贴合主题色。 */
+  --ref-color: #1a73e8;
+}
+
+/* 页眉日期是页眉署名行的子元素；多数主题只样式化 .doc-byline，这里给 .doc-date
+   一个跨主题的默认颜色（主题若自定义会覆盖它），使 class 契约完整。 */
+.doc-byline .doc-date { color: var(--color-muted); }
+
+/* --- 外链：[ID](url) → <a class="ref" href="url" rel="noopener" target="_blank">[ID]</a) -
+   build.py 给所有外链 markdown 链接打 .ref 并把显示文本包成 [ID]；这里只给结构样式：
+   用 --ref-color 上色、缩小字号、去下划线/底边（与各主题 a { border-bottom } 区分开）。
+   类选择器优先级高于元素选择器 a，故主题里的 a 规则不会盖掉它；主题可在 :root 覆盖
+   --ref-color 以贴合自身配色。 */
+.ref {
+  color: var(--ref-color);
+  text-decoration: none;
+  border-bottom: none;
+  font-size: .85em;
+  white-space: nowrap;
+}
+
+/* --- 表格自适应：宽表横向滚动，不撑破正文宽度（PC 与移动端一致） ---------- */
+/* build.py 把每张 <table> 包进 <div class="table-scroll">。窄表正常铺满 100%；
+   列多 / 长 token 使表格 min-content 超过正文宽度时，在此处横向滚动，正文整体
+   宽度与边距不被撑破。不强制 white-space:nowrap，让单元格文字优先换行自适应，
+   只在确有不可断内容时才滚动。 */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+.table-scroll > table { margin-top: 0; }
+.table-scroll > table > caption { caption-side: top; }
+
+/* --- 图表（ECharts 画布 + 标题；配色由 build.py 的 init 脚本注入） --------- */
+.chart-figure { margin: 1.8em 0; }
+.chart-title {
+  font-weight: 700; color: var(--color-text); font-size: .96rem;
+  margin: 0 0 .5em; text-align: center;
+}
+.chart-title .fignum { color: var(--color-accent); }
+.chart {
+  width: 100%; height: var(--chart-height); min-height: 240px;
+}
+
+/* --- KPI 卡片 / 网格 ------------------------------------------------------ */
+.kpi-grid {
+  display: grid; gap: .9rem; margin: 1.4em 0;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.kpi-card {
+  padding: 1rem 1.1rem; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-bg));
+  border: 1px solid var(--color-rule);
+  border-top: 3px solid var(--color-accent);
+}
+.kpi-trend-up   { border-top-color: var(--sem-pos); }
+.kpi-trend-down { border-top-color: var(--sem-neg); }
+.kpi-value {
+  font-size: 1.7rem; font-weight: 700; line-height: 1.15;
+  color: var(--color-text); letter-spacing: -.01em;
+}
+.kpi-label { font-size: .82rem; color: var(--color-muted); margin-top: .25rem; }
+.kpi-delta {
+  display: inline-block; margin-top: .5rem; font-size: .8rem; font-weight: 600;
+  padding: .08em .5em; border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.kpi-delta.kpi-up   { color: var(--sem-pos); }
+.kpi-delta.kpi-down { color: var(--sem-neg); }
+.kpi-delta.kpi-flat { color: var(--color-muted); }
+.kpi-note { font-size: .85rem; color: var(--color-muted); margin-top: .5rem; }
+.kpi-note p { margin: .2em 0; }
+
+/* --- 风险条款卡（彩色左边框替代 emoji；等级 risk-high/medium/low） -------------------------------------- */
+.clause-card {
+  margin: 1.2em 0; padding: .9em 1.1em; border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--color-rule) 22%, var(--color-bg));
+  border-left: 4px solid var(--color-muted);
+}
+.clause-card.risk-high   { border-left-color: var(--sem-neg); }
+.clause-card.risk-medium { border-left-color: var(--sem-warn); }
+.clause-card.risk-low    { border-left-color: var(--sem-pos); }
+.clause-head { margin: 0 0 .4em; font-weight: 700; }
+
+/* --- 内容盒：核心发现 / 研究方法 / 行动建议 / 局限 ------------------------ */
+.content-box {
+  margin: 1.4em 0; padding: 1em 1.2em; border-radius: 8px;
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--color-bg));
+  border: 1px solid var(--color-rule); border-left: 4px solid var(--color-accent);
+}
+.content-box .box-title {
+  margin: 0 0 .5em; font-weight: 700; color: var(--color-accent);
+  font-size: .95rem; letter-spacing: .01em;
+}
+.content-box p:last-child, .content-box ul:last-child, .content-box ol:last-child { margin-bottom: 0; }
+.box-keyfindings { border-left-color: var(--color-accent); }
+.box-keyfindings .box-title { color: var(--color-accent); }
+.box-methodology { border-left-color: var(--color-muted); }
+.box-methodology .box-title { color: var(--color-muted); }
+.box-recommendations { border-left-color: var(--sem-pos); }
+.box-recommendations .box-title { color: var(--sem-pos); }
+.box-limitations { border-left-color: var(--sem-warn); }
+.box-limitations .box-title { color: var(--sem-warn); }
+
+/* --- 方案对比卡 ---------------------------------------------------------- */
+.method-grid {
+  display: grid; gap: 1rem; margin: 1.4em 0;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.method-card {
+  padding: 1rem 1.1rem; border: 1px solid var(--color-rule); border-radius: 10px;
+  background: var(--color-bg);
+}
+.method-title {
+  margin: 0 0 .6em; font-weight: 700; color: var(--color-accent);
+  padding-bottom: .35em; border-bottom: 1px solid var(--color-rule);
+}
+.method-pros, .method-cons { margin: .6em 0; }
+.proscons-title { margin: 0 0 .2em; font-weight: 700; font-size: .85rem; }
+.method-pros .proscons-title { color: var(--sem-pos); }
+.method-cons .proscons-title { color: var(--sem-neg); }
+.method-pros ul, .method-cons ul { margin: .2em 0 .2em 1.2em; }
+
+/* --- 技术流程（横向节点 + CSS 箭头，去 emoji） --------------------------- */
+.tech-flow {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: .4rem;
+  margin: 1.4em 0;
+}
+.tech-node {
+  flex: 1 1 150px; min-width: 130px; padding: .8em 1em;
+  border: 1px solid var(--color-rule); border-radius: 8px;
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-bg));
+}
+.tech-node-title { margin: 0 0 .3em; font-weight: 700; color: var(--color-accent); }
+.tech-node p { margin: .2em 0; font-size: .9rem; }
+.tech-arrow {
+  align-self: center; flex: 0 0 auto; width: 0; height: 0;
+  border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+  border-left: 11px solid var(--color-muted);
+}
+
+@media (max-width: 640px) {
+  .tech-flow { flex-direction: column; }
+  .tech-arrow {
+    align-self: center; border-left: 7px solid transparent;
+    border-right: 7px solid transparent; border-top: 11px solid var(--color-muted);
+    border-bottom: 0;
+  }
+}
+
+@media print {
+  .chart { break-inside: avoid; }
+  .kpi-card, .clause-card, .method-card, .content-box, .tech-node { break-inside: avoid; }
+  .table-scroll { overflow: visible; }   /* PDF 不滚动：表格原样排出，由分页处理 */
+}
+
+
+/* ===========================================================================
+   swiss-brief.css —— 通用商务主题 · 瑞士国际主义（Swiss International Style）
+   ---------------------------------------------------------------------------
+   设计语言：白底、近黑墨色、国际克莱因蓝（IKB #002fa7）单一强调色；
+   锐利直角（radius=0）、粗黑顶栏、超大章节序号、全大写微标签、方形列表符。
+   数字一律 tabular-nums 对齐。冷静、笃定、信息密度高——给董事会看的文件。
+
+   自包含主题：在 _core.css 之后加载，完整覆盖全部领域组件（直角化 + 本套配色），
+   与 build.py 的 class 契约（reference/render/markup.md）完全一致。
+   =========================================================================== */
+
+:root {
+  --font-body: "Helvetica Neue", Helvetica, Inter, Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-head: var(--font-body);
+  --font-mono: "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+
+  --color-text: #101214;
+  --color-muted: #63676d;
+  --color-accent: #002fa7;            /* International Klein Blue */
+  --color-accent-soft: #eef1fa;
+  --color-rule: #e0e2e6;
+  --color-ink: #101214;               /* 结构性黑：顶栏 / 表头 / 粗规则线 */
+  --color-bg: #ffffff;
+
+  --measure: 54rem;
+  --base-size: 16px;
+  --leading: 1.62;
+
+  /* 图表色板：以 IKB 为锚的克制冷色系 + 少量对比暖色，灰度可分辨 */
+  --chart-1: #002fa7;
+  --chart-2: #e8590c;
+  --chart-3: #0b7285;
+  --chart-4: #862e9c;
+  --chart-5: #2b8a3e;
+  --chart-6: #c92a2a;
+  --chart-7: #5f7387;
+  --chart-8: #adb5bd;
+
+  --sem-pos: #2b8a3e;
+  --sem-warn: #e8590c;
+  --sem-neg: #c92a2a;
+  --ref-color: #002fa7;
+  --chart-height: 380px;
+}
+
+html { background: #ececee; }
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font: var(--base-size)/var(--leading) var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.report {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 3rem 6rem;
+  background: var(--color-bg);
+  border-top: 12px solid var(--color-ink);
+}
+
+/* --- 标题区：大字号、紧字距，标签行压在细线上 --------------------------- */
+.doc-header {
+  padding: 3.4rem 0 2rem;
+  margin-bottom: 2.8rem;
+  border-bottom: 3px solid var(--color-ink);
+  position: relative;
+}
+.doc-header::after {                  /* 黑规则线上的 IKB 短段——版面的唯一装饰 */
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 88px;
+  height: 3px;
+  background: var(--color-accent);
+}
+.doc-title {
+  font-size: clamp(2.3rem, 5.4vw, 3.3rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+  margin: 0 0 0.8rem;
+  color: var(--color-ink);
+}
+.doc-subtitle {
+  font-size: 1.18rem;
+  font-weight: 400;
+  color: var(--color-muted);
+  line-height: 1.4;
+  margin: 0 0 1.4rem;
+  max-width: 40rem;
+}
+.doc-byline {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+  margin: 0;
+}
+.doc-byline::before {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  background: var(--color-accent);
+  margin-right: 0.7em;
+  vertical-align: baseline;
+}
+.doc-author { color: var(--color-ink); }
+.doc-byline .doc-date { color: var(--color-muted); }
+
+/* --- 摘要：执行摘要面板 --------------------------------------------------- */
+.abstract {
+  margin: 0 0 3rem;
+  padding: 1.35rem 1.6rem;
+  background: var(--color-accent-soft);
+  border-left: 4px solid var(--color-accent);
+}
+.abstract-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-accent);
+  margin: 0 0 0.7rem;
+}
+.abstract p { margin: 0 0 0.65rem; font-size: 0.98rem; }
+.abstract p:last-child { margin-bottom: 0; }
+
+/* --- 章节标题：一级标题的序号放大成版面元素 ------------------------------- */
+.doc-body h1, .doc-body h2, .doc-body h3, .doc-body h4 {
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+  margin: 2.6em 0 0.7em;
+}
+.doc-body h1 {
+  font-size: 1.55rem;
+  padding-top: 0.85em;
+  border-top: 2px solid var(--color-ink);
+}
+.doc-body h1 .secnum {
+  display: block;
+  font-size: 2.7rem;
+  line-height: 1;
+  color: var(--color-accent);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+.doc-body h2 { font-size: 1.24rem; }
+.doc-body h3 { font-size: 1.05rem; }
+.doc-body h4 {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+.doc-body h2 .secnum, .doc-body h3 .secnum, .doc-body h4 .secnum {
+  color: var(--color-accent);
+  margin-right: 0.55em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 正文 ----------------------------------------------------------------- */
+.doc-body p { margin: 0 0 1.05rem; }
+ul, ol { margin: 0.6em 0 1.15em 1.35em; padding: 0; }
+li { margin: 0.34em 0; }
+ul { list-style: square; }
+li::marker { color: var(--color-accent); }
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+  border-bottom: 1px solid #b9c4e4;
+}
+a:hover { border-bottom-color: var(--color-accent); }
+a.xref { font-weight: 700; border-bottom: none; }
+a.ref { border-bottom: none; }
+.xref-broken { color: var(--sem-neg); font-weight: 700; background: #fdeceb; padding: 0 0.25em; }
+
+/* --- callout：直角平面板，左侧结构色条 ------------------------------------ */
+.callout {
+  margin: 1.6em 0;
+  padding: 1.05em 1.3em;
+  background: #f6f7f9;
+  border-left: 4px solid var(--color-ink);
+}
+.callout-title {
+  font-weight: 800;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 0.5em;
+  color: var(--color-ink);
+}
+.callout p:last-child, .callout ul:last-child, .callout ol:last-child { margin-bottom: 0; }
+.note    { border-left-color: var(--color-accent); background: var(--color-accent-soft); }
+.note .callout-title { color: var(--color-accent); }
+.info    { border-left-color: #0b7285; background: #e9f6f8; }
+.info .callout-title { color: #0b7285; }
+.tip, .takeaway { border-left-color: var(--sem-pos); background: #ebf6ee; }
+.tip .callout-title, .takeaway .callout-title { color: var(--sem-pos); }
+.warning { border-left-color: var(--sem-neg); background: #fdf0ef; }
+.warning .callout-title { color: var(--sem-neg); }
+.summary { border-left-color: var(--color-ink); background: #f3f3f4; }
+
+/* --- 定理族 ---------------------------------------------------------------- */
+.theorem-block {
+  margin: 1.6em 0;
+  padding: 1em 1.3em;
+  background: #f6f7f9;
+  border-left: 4px solid var(--color-accent);
+}
+.thm-title { margin: 0 0 0.35em; }
+.thm-head {
+  font-weight: 800;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  font-size: 0.85em;
+  letter-spacing: 0.08em;
+}
+.proof { margin: 1.2em 0; color: var(--color-muted); }
+.proof-title { display: inline; font-style: italic; font-weight: 700; margin-right: 0.4em; }
+.proof-title + * { display: inline; }
+.qed { float: right; color: var(--color-muted); }
+
+/* --- 图 -------------------------------------------------------------------- */
+.figure { margin: 2em 0; }
+.figure img { max-width: 100%; height: auto; display: block; }
+figcaption {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-top: 0.7em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--color-rule);
+  text-align: left;
+}
+figcaption p { display: inline; margin: 0; }
+.fignum { font-weight: 800; color: var(--color-accent); margin-right: 0.3em; }
+
+/* --- 表格：黑表头 + 细线体，数字右对齐等宽 -------------------------------- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.8em 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-bottom: 0.6em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tabnum { font-weight: 800; color: var(--color-accent); }
+th, td { padding: 0.6em 0.9em; text-align: left; border-bottom: 1px solid var(--color-rule); }
+thead th {
+  background: var(--color-ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: none;
+}
+tbody tr:last-child td { border-bottom: 2px solid var(--color-ink); }
+tbody tr:hover { background: #f6f7f9; }
+
+/* --- 公式 ------------------------------------------------------------------ */
+.math-block { margin: 1.4em 0; text-align: center; position: relative; overflow-x: auto; }
+.eqnum {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  color: var(--color-muted); font-variant-numeric: tabular-nums;
+}
+
+/* --- 代码与引用 ------------------------------------------------------------ */
+pre.code {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  background: var(--color-ink);
+  color: #e9ecef;
+  padding: 1.1em 1.3em;
+  overflow-x: auto;
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: #eef0f3;
+  padding: 0.1em 0.35em;
+}
+pre.code code { background: none; padding: 0; }
+blockquote {
+  margin: 1.8em 0;
+  padding: 0.2em 0 0.2em 1.4em;
+  border-left: 4px solid var(--color-accent);
+  color: var(--color-ink);
+  font-size: 1.06em;
+  font-weight: 500;
+}
+blockquote p { margin: 0 0 0.5em; }
+blockquote p:last-child { margin-bottom: 0; }
+hr {
+  border: none;
+  width: 4rem;
+  border-top: 3px solid var(--color-ink);
+  margin: 3em 0;
+}
+
+/* --- 图表 ------------------------------------------------------------------ */
+.chart-figure { margin: 2em 0; }
+.chart-title {
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+  margin: 0 0 0.8em;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--color-rule);
+}
+.chart-title .fignum { color: var(--color-accent); margin-right: 0.3em; }
+.chart { width: 100%; height: var(--chart-height); min-height: 240px; }
+
+/* --- KPI 卡片：直角、粗黑描边、超大等宽数字 -------------------------------- */
+.kpi-grid {
+  display: grid;
+  gap: 0;                              /* 共边网格：相邻卡片描边重合成整体表格感 */
+  margin: 1.8em 0;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.kpi-card {
+  padding: 1.15rem 1.25rem 1.05rem;
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 0;
+  border-top: 5px solid var(--color-accent);
+  margin: 0 -1.5px -1.5px 0;           /* 折叠相邻描边 */
+  box-shadow: none;
+}
+.kpi-trend-up   { border-top-color: var(--sem-pos); }
+.kpi-trend-down { border-top-color: var(--sem-neg); }
+.kpi-trend-flat { border-top-color: var(--color-ink); }
+.kpi-value {
+  font-size: 2.05rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+  margin-top: 0.4rem;
+}
+.kpi-delta {
+  display: inline-block;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-delta.kpi-up   { color: var(--sem-pos); }
+.kpi-delta.kpi-down { color: var(--sem-neg); }
+.kpi-delta.kpi-flat { color: var(--color-muted); }
+.kpi-note { font-size: 0.82rem; color: var(--color-muted); margin-top: 0.5rem; }
+.kpi-note p { margin: 0.2em 0; }
+
+/* --- 风险条款卡 ------------------------------------------------------------ */
+.clause-card {
+  margin: 1.4em 0;
+  padding: 1em 1.3em;
+  background: #f6f7f9;
+  border: none;
+  border-left: 5px solid var(--color-muted);
+  border-radius: 0;
+}
+.clause-card.risk-high   { border-left-color: var(--sem-neg); background: #fdf0ef; }
+.clause-card.risk-medium { border-left-color: var(--sem-warn); background: #fdf3ec; }
+.clause-card.risk-low    { border-left-color: var(--sem-pos); background: #ebf6ee; }
+.clause-card p:last-child { margin-bottom: 0; }
+.clause-head { margin: 0 0 0.5em; font-weight: 800; }
+
+/* --- 内容盒 ----------------------------------------------------------------- */
+.content-box {
+  margin: 1.6em 0;
+  padding: 1.1rem 1.35rem;
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-ink);
+  border-left: 6px solid var(--color-accent);
+  border-radius: 0;
+}
+.content-box .box-title {
+  margin: 0 0 0.6em;
+  font-weight: 800;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-accent);
+}
+.content-box p:last-child, .content-box ul:last-child, .content-box ol:last-child { margin-bottom: 0; }
+.box-keyfindings     { border-left-color: var(--color-accent); }
+.box-keyfindings .box-title { color: var(--color-accent); }
+.box-methodology     { border-left-color: var(--color-muted); border-color: var(--color-rule); }
+.box-methodology .box-title { color: var(--color-muted); }
+.box-recommendations { border-left-color: var(--sem-pos); }
+.box-recommendations .box-title { color: var(--sem-pos); }
+.box-limitations     { border-left-color: var(--sem-warn); }
+.box-limitations .box-title { color: var(--sem-warn); }
+
+/* --- 方案对比卡 -------------------------------------------------------------- */
+.method-grid {
+  display: grid;
+  gap: 1.1rem;
+  margin: 1.8em 0;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+.method-card {
+  padding: 1.15rem 1.3rem;
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 0;
+}
+.method-title {
+  margin: 0 0 0.7em;
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: var(--color-ink);
+  padding-bottom: 0.45em;
+  border-bottom: 3px solid var(--color-accent);
+}
+.method-pros, .method-cons { margin: 0.7em 0; }
+.proscons-title {
+  margin: 0 0 0.25em;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.method-pros .proscons-title { color: var(--sem-pos); }
+.method-cons .proscons-title { color: var(--sem-neg); }
+.method-pros ul, .method-cons ul { margin: 0.2em 0 0.2em 1.2em; }
+
+/* --- 技术流程 ----------------------------------------------------------------- */
+.tech-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.55rem;
+  margin: 1.8em 0;
+}
+.tech-node {
+  flex: 1 1 150px;
+  min-width: 130px;
+  padding: 0.85em 1.05em;
+  background: #f6f7f9;
+  border: 1px solid var(--color-rule);
+  border-top: 3px solid var(--color-accent);
+  border-radius: 0;
+}
+.tech-node-title {
+  margin: 0 0 0.35em;
+  font-weight: 800;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-ink);
+}
+.tech-node p { margin: 0.2em 0; font-size: 0.86rem; color: var(--color-muted); }
+.tech-arrow {
+  align-self: center;
+  flex: 0 0 auto;
+  width: 0; height: 0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 11px solid var(--color-ink);
+}
+
+/* --- 响应式 -------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .report { padding: 0 1.2rem 3.5rem; border-top-width: 8px; }
+  .doc-header { padding-top: 2.2rem; }
+  .doc-title { font-size: 2rem; }
+  .doc-body h1 .secnum { font-size: 2rem; }
+  .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .method-grid { grid-template-columns: 1fr; }
+  .tech-flow { flex-direction: column; }
+  .tech-arrow {
+    align-self: center;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 11px solid var(--color-ink);
+    border-bottom: 0;
+  }
+}
+
+/* --- 打印 ------------------------------------------------------------------------ */
+@media print {
+  html, body { background: #fff; }
+  .report { padding: 0; max-width: none; border-top: 8px solid var(--color-ink); }
+  .doc-body h1, .doc-body h2, .doc-body h3 { break-after: avoid; }
+  .kpi-card, .clause-card, .method-card, .content-box, .tech-node, .figure img { break-inside: avoid; }
+  .chart { break-inside: avoid; }
+  pre.code { background: #f4f4f4; color: #222; border: 1px solid var(--color-rule); }
+  tbody tr:hover { background: none; }
+  a { color: var(--color-text); border-bottom: none; }
+}
+
+
+/* ===========================================================================
+   _polish.css —— 通用打磨层（非主题；下划线开头，不进入 --list-styles）
+   ---------------------------------------------------------------------------
+   由 build.py 在每次渲染时自动加载，级联固定为：
+       _core.css → 主题 → 本文件 → 可选 --extra-css
+   职责：跨主题一致的细节修正，不改变任何主题的气质。只做五类事：
+   数字排版（等宽对齐）、外链观感、嵌套列表间距、宽表滚动与图片兜底、
+   打印分页与可达性。全部规则变量驱动 / 低特异性，任何主题都可安全叠加；
+   主题如需不同行为，用更高特异性选择器或 --extra-css 覆盖即可。
+   =========================================================================== */
+
+/* --- 1. 数字排版：表格与 KPI 的数字一律等宽对齐 --------------------------- */
+td, th { font-variant-numeric: tabular-nums lining-nums; }
+.kpi-value, .kpi-delta, .eqnum, .secnum { font-variant-numeric: tabular-nums lining-nums; }
+
+/* --- 2. 外链：上标化处理，弱化对行文的打断 ----------------------------- */
+.ref {
+  /* font-size: 0.78em;
+  vertical-align: 0.28em;
+  line-height: 0; */
+  padding: 0 0.08em;
+}
+
+/* --- 3. 嵌套列表：子列表收紧上下间距（引擎支持嵌套后各主题的统一默认） ------ */
+li > ul, li > ol { margin: 0.25em 0 0.35em 1.25em; }
+
+/* --- 4. 图片与画布的兜底约束、宽表滚动条观感 -------------------------------- */
+img { max-width: 100%; height: auto; }
+.chart > canvas, .chart > div { max-width: 100%; }
+.table-scroll { scrollbar-width: thin; }
+.table-scroll::-webkit-scrollbar { height: 8px; }
+.table-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-rule, #ccc);
+  border-radius: 4px;
+}
+
+/* --- 5. 可达性：键盘焦点可见 -------------------------------------------------- */
+a:focus-visible {
+  outline: 2px solid var(--color-accent, #06c);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* --- 6. 打印与 PDF：孤行/寡行、标题吸附、页边距、跨页表头 ---------------------- */
+@media print {
+  @page { margin: 18mm 16mm; }
+  p, li { orphans: 3; widows: 3; }
+  .doc-body h1, .doc-body h2, .doc-body h3, .doc-body h4 { break-after: avoid; }
+  .chart-figure, .figure, .math-block, .theorem-block,
+  .kpi-grid, .method-grid, .tech-flow { break-inside: avoid; }
+  .doc-header { break-after: avoid; }
+  thead { display: table-header-group; }   /* 跨页表格重复表头 */
+  .ref { color: inherit; }                 /* 打印时外链不抢焦点 */
+}
+
+</style>
+</head>
+<body>
+<article class="report">
+<header class="doc-header">
+<h1 class="doc-title">客服 AI 改造项目 · 问题2解答</h1>
+</header>
+
+<div class="doc-body">
+<blockquote><p>依据图1业务条件（日均1000件工单且逐月增长、全人工受理、高峰排队久、派单差错高、投诉频发），结合图2已绘制的优化后服务流程（P1~P7 全环节 + 置信度阈值、高风险强转人工兜底），解答如下。</p></blockquote>
+<h1 id="sec-1">一、系统改造后的业务价值</h1>
+<ol><li><strong>响应提速，客户体验改善</strong>：常见问题由 AI 中枢即时自动应答（P3），7×24 全天候，高峰期排队等待从分钟级降到秒级，且答案口径统一、不因人而异。</li><li><strong>人工产能释放，成本增速放缓</strong>：智能分类（P2）把常见咨询拦截在自助环节，坐席只处理复杂、高风险问题（P5）。按行业经验可预计自动化拦截 50%~70% 咨询量（预估值，需试点校准），业务量逐月增长时不必线性扩编。</li><li><strong>派单差错率下降，工单周期缩短</strong>：智能派单（P4）以规则+模型替代人工经验判断，减少错派返工；责任部门处理（P6）后自动回传结果反馈（P7），全流程线上留痕、可追溯可考核。</li><li><strong>投诉率降低</strong>：高风险投诉强制转人工的兜底规则避免 AI 误答激化矛盾；满意度评价数据回流，驱动知识库和模型持续优化，形成改进闭环。</li><li><strong>沉淀数据资产，支撑可扩展性</strong>：会话、工单、评价数据结构化沉淀，既反哺 AI 效果，也为经营分析（热点问题、产品缺陷预警）提供依据；算力弹性扩容即可承接业务增长。</li></ol>
+<h1 id="sec-2">二、3 个可落地的人工智能新业务场景及实施方案</h1>
+<h2 id="sec-3">场景1：智能质检与坐席实时辅助</h2>
+<ul><li><strong>痛点</strong>：全人工应答质量依赖个人水平，事后抽检质检覆盖率低、新人培训周期长。</li><li><strong>技术方案</strong>：ASR 语音转写 + NLP 规则/模型检测（敏感词、流程合规、情绪识别）。</li><li><strong>实施路径</strong>：<ol><li>用历史录音、工单训练意图与质检规则；</li><li>第一步先做离线全量质检，输出评分与告警报表；</li><li>第二步上线坐席侧实时辅助——通话中自动推荐话术与知识卡片、自动生成小结和工单标签；</li><li>指标：质检覆盖率 100%、新人上手周期缩短、单次通话时长下降。</li></ol></li></ul>
+<h2 id="sec-4">场景2：语音机器人与智能外呼</h2>
+<ul><li><strong>痛点</strong>：电话渠道高峰排队严重；费用提醒、故障修复进度回访等主动通知全靠人工外呼。</li><li><strong>技术方案</strong>：ASR + TTS + 语音意图理解，复用图2中 P2 的分类能力。</li><li><strong>实施路径</strong>：<ol><li>先覆盖来电侧高频简单场景（查话费、查进度、身份核验），复杂场景一键转人工并带上下文；</li><li>再上线主动外呼（欠费提醒、工单完成回访），结果自动记录并生成工单；</li><li>与计费、CRM 系统 API 打通，单场景灰度验证后逐步扩量；</li><li>指标：电话自助解决率、人工话务量下降幅度。</li></ol></li></ul>
+<h2 id="sec-5">场景3：RAG 知识助手与知识库智能运营</h2>
+<ul><li><strong>痛点</strong>：现状中坐席需手工检索业务资料，查找慢、口径不一致，也是自动应答准确率的瓶颈。</li><li><strong>技术方案</strong>：统一知识库 + 向量化检索 + 大模型生成式问答（RAG），答案附来源引用可溯源。</li><li><strong>实施路径</strong>：<ol><li>归集散落的政策文档、FAQ、历史工单，清洗入库并建立内容更新机制；</li><li>先向坐席开放自然语言问答助手，验证准确率；</li><li>达标后接入前端机器人直接面向客户；</li><li>用"未命中/低置信度问题"自动聚类做知识缺口分析，反向驱动知识库补全；</li><li>指标：坐席检索时长、自动应答准确率、知识更新时效。</li></ol></li></ul>
+<h1 id="sec-6">三、共性实施原则</h1>
+<p>三个场景的共性实施原则：<strong>先内部辅助、后直接面客</strong>；每阶段设置信度阈值与人工兜底（与图2的 0.9 阈值、高风险强转人工逻辑一致）；以试点数据校准收益预期，再规模化推广。</p>
+</div>
+</article>
+
+</body>
+</html>
